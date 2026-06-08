@@ -1,16 +1,29 @@
-import axios from "axios";
+import axios from 'axios';
 
-const API = axios.create({
-  baseURL: "http://localhost:5000/api",
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  timeout: 10000,
 });
 
-// Auto attach token
-API.interceptors.request.use((req) => {
-  const token = localStorage.getItem("token");
-  if (token) {
-    req.headers.Authorization = `Bearer ${token}`;
+api.interceptors.request.use((config) => {
+  const user = localStorage.getItem('elitehand_user');
+  if (user) {
+    const { token } = JSON.parse(user);
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
   }
-  return req;
+  return config;
+}, (error) => {
+  return Promise.reject(error);
 });
 
-export default API;
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    console.error('API Error:', error.response?.data?.message || error.message);
+    return Promise.reject(error);
+  }
+);
+
+export default api;
